@@ -44,7 +44,7 @@ public class Main {
         aiThread.setDaemon(true);
         aiThread.start();
 
-        board.initStartPosition();
+        board.initFromSetup(gameSession.getSetup());
 
         if (!myTurn) {
             if (msg.equals("exit") || msg.startsWith("GameOver")) {
@@ -266,7 +266,6 @@ public class Main {
         }
 
         ChessBoard board = new ChessBoard();
-        board.initStartPosition();
 
         try {
             currentGameNumber = 1;

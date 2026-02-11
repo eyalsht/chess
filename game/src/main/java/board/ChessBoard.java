@@ -23,6 +23,36 @@ public class ChessBoard {
     }
 
     /**
+     * Initialize the board from the server's Setup command.
+     * Format: "Setup Wa2 Wb2 Bg7 ..." where W/B is color, followed by square.
+     *
+     * @param setupStr The raw setup string from the server
+     */
+    public void initFromSetup(String setupStr) {
+        bitBoard.clear();
+
+        // Strip "Setup " prefix
+        String pieces = setupStr.startsWith("Setup ") ? setupStr.substring(6) : setupStr;
+        String[] tokens = pieces.trim().split("\\s+");
+
+        for (String token : tokens) {
+            if (token.length() < 3) continue;
+            char color = token.charAt(0);
+            String square = token.substring(1);
+            int sq = BitBoard.toSquare(square);
+
+            if (color == 'W') {
+                bitBoard.setWhitePawn(sq);
+            } else if (color == 'B') {
+                bitBoard.setBlackPawn(sq);
+            }
+        }
+
+        bitBoard.setWhiteToMove(true);
+        displayBoard.syncFrom(bitBoard);
+    }
+
+    /**
      * Apply a move in server format "a2a3".
      * Updates both board representations.
      */
