@@ -151,6 +151,8 @@ public class Main {
             gameLogger.endGame(gameResult, moveCount + " moves");
         }
 
+        System.err.println("Ponder stats: " + aiWorker.getPonderHits() + " hits, "
+            + aiWorker.getPonderMisses() + " misses, " + aiWorker.getPonderSkips() + " skips");
         System.err.println("Game #" + currentGameNumber + " Result: " + gameResult + " (" + moveCount + " moves)");
 
         return gameResult;

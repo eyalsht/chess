@@ -22,7 +22,7 @@ public class MiniMaxSearch {
     // Search control
     private long startTime;
     private long timeLimit;
-    private boolean abortSearch;
+    private volatile boolean abortSearch;
     private int searchAge;  // Incremented each search for TT aging
 
     // Statistics
@@ -387,5 +387,13 @@ public class MiniMaxSearch {
 
     public void clearTransTable() {
         transTable.clear();
+    }
+
+    /**
+     * Abort the currently running search from an external thread.
+     * The search will stop at the next node check (within ~4096 nodes).
+     */
+    public void abort() {
+        this.abortSearch = true;
     }
 }

@@ -28,6 +28,20 @@ public class AIWorker implements Runnable {
     private volatile int currentDepth;
     private volatile boolean weAreWhite;
 
+    // Pondering state
+    private volatile boolean pondering;
+    private volatile String ponderMoveStr;
+
+    // Saved stats from real search (ponder overwrites search internals)
+    private volatile int savedBestScore;
+    private volatile long savedNodesSearched;
+    private volatile int savedDepth;
+
+    // Ponder statistics
+    private volatile int ponderHits;
+    private volatile int ponderMisses;
+    private volatile int ponderSkips;
+
     // Search parameters
     private static final int MAX_DEPTH = 30;
     private static final long DEFAULT_TIME_MS = 5000;
@@ -83,39 +97,143 @@ public class AIWorker implements Runnable {
                 lock.unlock();
             }
 
-            // Perform search
+            // ===== PHASE 1: Real Search =====
             try {
                 long timeForMove = timeManager.getTimeForMove();
                 System.err.println("AI thinking for " + timeForMove + "ms...");
 
                 MoveGenerator.Move move = search.search(position, MAX_DEPTH, timeForMove);
 
+                // Save real search stats BEFORE ponder could overwrite them
+                savedBestScore = search.getBestScore();
+                savedNodesSearched = search.getNodesSearched();
+                savedDepth = search.getCurrentDepth();
+
                 lock.lock();
                 try {
                     bestMove.set(move);
-                    currentDepth = search.getCurrentDepth();
+                    currentDepth = savedDepth;
                     searching.set(false);
                     searchComplete.signalAll();
                 } finally {
                     lock.unlock();
                 }
 
+                // ===== PHASE 2: Ponder Search =====
+                if (running.get() && move != null && currentPosition.get() == null) {
+                    doPonder(position, move);
+                }
+
             } catch (Exception e) {
                 System.err.println("AI search error: " + e.getMessage());
                 e.printStackTrace();
-                searching.set(false);
+                lock.lock();
+                try {
+                    searching.set(false);
+                    searchComplete.signalAll();
+                } finally {
+                    lock.unlock();
+                }
             }
         }
     }
 
     /**
+     * Start a ponder search: predict opponent's reply and search the resulting position.
+     * Populates the TT with entries useful for our next real search.
+     * Runs until interrupted by updatePosition() calling search.abort(), or until
+     * the position is terminal / no prediction is available.
+     *
+     * @param positionBeforeOurMove The position we just searched
+     * @param ourMove The move we chose
+     */
+    private void doPonder(BitBoard positionBeforeOurMove, MoveGenerator.Move ourMove) {
+        // Step 1: Apply our move to get the position the opponent faces
+        BitBoard afterOurMove = positionBeforeOurMove.copy();
+        afterOurMove.applyMove(ourMove.from, ourMove.to);
+
+        // Step 2: Check if the game is already over after our move
+        if (afterOurMove.checkWinStatus() != 0) {
+            return;
+        }
+
+        // Step 3: Look up the TT for the opponent's expected response
+        long hashAfterOurMove = ZobristHash.computeHash(afterOurMove);
+        TranspositionTable.TTEntry ttEntry = search.getTransTable().probe(hashAfterOurMove);
+
+        if (ttEntry == null || !ttEntry.hasMove()) {
+            ponderSkips++;
+            System.err.println("Ponder: no TT entry for opponent position, skipping");
+            return;
+        }
+
+        MoveGenerator.Move predictedOpponentMove = ttEntry.getMove();
+
+        // Step 4: Verify the predicted move is legal
+        java.util.List<MoveGenerator.Move> legalMoves = MoveGenerator.generateMoves(afterOurMove);
+        boolean isLegal = false;
+        for (MoveGenerator.Move legal : legalMoves) {
+            if (legal.from == predictedOpponentMove.from && legal.to == predictedOpponentMove.to) {
+                isLegal = true;
+                break;
+            }
+        }
+
+        if (!isLegal) {
+            ponderSkips++;
+            System.err.println("Ponder: predicted move " + predictedOpponentMove.toAlgebraic() + " is not legal, skipping");
+            return;
+        }
+
+        // Step 5: Apply predicted opponent move to get the ponder position
+        BitBoard ponderPosition = afterOurMove.copy();
+        ponderPosition.applyMove(predictedOpponentMove.from, predictedOpponentMove.to);
+
+        if (ponderPosition.checkWinStatus() != 0) {
+            return;
+        }
+
+        // Step 6: Set pondering state (order matters: ponderMoveStr before pondering for visibility)
+        ponderMoveStr = predictedOpponentMove.toAlgebraic();
+        pondering = true;
+
+        System.err.println("Ponder: searching after predicted opponent move " + ponderMoveStr);
+
+        // Step 7: Run ponder search — aborted by search.abort() when updatePosition() is called.
+        // Long.MAX_VALUE / 2 avoids overflow in time arithmetic inside search().
+        search.search(ponderPosition, MAX_DEPTH, Long.MAX_VALUE / 2);
+
+        System.err.println("Ponder: search ended (depth=" + search.getCurrentDepth()
+                + ", nodes=" + search.getNodesSearched() + ")");
+
+        pondering = false;
+        ponderMoveStr = null;
+    }
+
+    /**
      * Update the position for the AI to think about.
      * Called after each move (ours or opponent's).
+     * If pondering, aborts the ponder search and logs hit/miss.
      *
      * @param board New position to analyze
      * @param opponentMove The move that was just played (null if it's our first move)
      */
     public void updatePosition(BitBoard board, String opponentMove) {
+        // Abort any running search (real or ponder) immediately.
+        // search.abort() just sets a volatile boolean — safe without lock.
+        if (pondering) {
+            if (opponentMove != null && ponderMoveStr != null) {
+                if (opponentMove.equals(ponderMoveStr)) {
+                    ponderHits++;
+                    System.err.println("*** PONDER HIT *** predicted: " + ponderMoveStr);
+                } else {
+                    ponderMisses++;
+                    System.err.println("Ponder miss: predicted " + ponderMoveStr + ", actual " + opponentMove);
+                }
+            }
+        }
+        search.abort();
+
         lock.lock();
         try {
             // Store the new position
@@ -215,17 +333,17 @@ public class AIWorker implements Runnable {
     }
 
     /**
-     * Get the best score from the last search.
+     * Get the best score from the last real search (not ponder).
      */
     public int getBestScore() {
-        return search.getBestScore();
+        return savedBestScore;
     }
 
     /**
-     * Get the number of nodes searched in the last search.
+     * Get the number of nodes searched in the last real search (not ponder).
      */
     public long getNodesSearched() {
-        return search.getNodesSearched();
+        return savedNodesSearched;
     }
 
     /**
@@ -240,6 +358,7 @@ public class AIWorker implements Runnable {
      */
     public void shutdown() {
         running.set(false);
+        search.abort(); // Stop any running search (real or ponder)
 
         lock.lock();
         try {
@@ -258,12 +377,41 @@ public class AIWorker implements Runnable {
     }
 
     /**
+     * Check if AI is currently pondering.
+     */
+    public boolean isPondering() {
+        return pondering;
+    }
+
+    /**
+     * Get ponder hit count.
+     */
+    public int getPonderHits() {
+        return ponderHits;
+    }
+
+    /**
+     * Get ponder miss count.
+     */
+    public int getPonderMisses() {
+        return ponderMisses;
+    }
+
+    /**
+     * Get ponder skip count (no prediction available).
+     */
+    public int getPonderSkips() {
+        return ponderSkips;
+    }
+
+    /**
      * Get search statistics.
      */
     public String getStats() {
-        return String.format("Depth: %d, Nodes: %d, TT hits: %.1f%%",
+        return String.format("Depth: %d, Nodes: %d, TT hits: %.1f%%, Ponder: %d hits/%d misses/%d skips",
                 currentDepth,
-                search.getNodesSearched(),
-                search.getTransTable().getHitRate());
+                savedNodesSearched,
+                search.getTransTable().getHitRate(),
+                ponderHits, ponderMisses, ponderSkips);
     }
 }
