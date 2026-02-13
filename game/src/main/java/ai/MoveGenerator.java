@@ -1,6 +1,8 @@
 package ai;
 
 import board.BitBoard;
+import board.ChessBoard;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -278,5 +280,15 @@ public class MoveGenerator {
                  + BitBoard.popCount(board.blackCapturesRight())
                  + BitBoard.popCount(board.blackEnPassant());
         }
+    }
+    public static boolean isValidMove(ChessBoard board, String moveStr) {
+        java.util.List<MoveGenerator.Move> legalMoves = MoveGenerator.generateMoves(board.getBitBoard());
+
+        for (MoveGenerator.Move move : legalMoves) {
+            if (move.toAlgebraic().equals(moveStr)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
