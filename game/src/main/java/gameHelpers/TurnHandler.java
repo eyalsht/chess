@@ -71,6 +71,13 @@ public class TurnHandler {
             return false;
         }
 
+        // Handle tournament/reset messages
+        if (isTournamentMessage(message)) {
+            System.err.println("Received tournament control message: " + message);
+            context.setGameResult("UNKNOWN");
+            return false;
+        }
+
         String validMove = validator.validateWithRetries(board, message);
         if (validMove == null) {
             handleInvalidMove(context);
@@ -147,6 +154,13 @@ public class TurnHandler {
         boolean weWon = message.contains(color);
         context.setGameResult(weWon ? "WIN" : "LOSS");
         return true;
+    }
+
+    private boolean isTournamentMessage(String message) {
+        return message.equals("Begin") ||
+               message.startsWith("TOURNAMENT") ||
+               message.equals("Reset") ||
+               message.startsWith("Setup");
     }
 
     private void handleInvalidMove(GameContext context) throws IOException {

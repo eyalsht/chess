@@ -3,34 +3,24 @@ package ai;
 import board.BitBoard;
 
 /**
- * Position evaluation for Two Flags (pawn-only chess).
- * Returns score from White's perspective (positive = white advantage).
- *
- * Win conditions:
- * - Reach rank 8 (white) or rank 1 (black)
- * - Wipe out all opponent pawns
- * - Opponent has no legal moves (stalemate = loss)
+ * Position evaluation
  */
 public class Evaluator {
 
     // Evaluation constants
     public static final int INFINITY = 100000;
     public static final int MATE_SCORE = 99000;
-
-    // Material value
     private static final int PAWN_VALUE = 100;
-
-    // Advancement bonuses by rank (from white's perspective)
-    // Higher ranks = closer to promotion = more valuable
+    //bonuses by rank
     private static final int[] WHITE_ADVANCEMENT = {
-        0,    // rank 1 (impossible for pawn)
-        0,    // rank 2 (starting position)
+        0,    // rank 1
+        0,    // rank 2
         10,   // rank 3
         20,   // rank 4
         40,   // rank 5
         70,   // rank 6
-        120,  // rank 7 (one move from promotion)
-        0     // rank 8 (already won)
+        120,  // rank 7
+        0     // rank 8
     };
 
     private static final int[] BLACK_ADVANCEMENT = {
@@ -77,7 +67,6 @@ public class Evaluator {
 
     /**
      * Evaluate position from white's perspective.
-     * @return positive = white advantage, negative = black advantage
      */
     public int evaluate(BitBoard board) {
         // Check for terminal positions first
@@ -85,22 +74,16 @@ public class Evaluator {
         if (winStatus != 0) {
             return winStatus > 0 ? MATE_SCORE : -MATE_SCORE;
         }
-
         int score = 0;
-
         long whitePawns = board.getWhitePawns();
         long blackPawns = board.getBlackPawns();
-
         // Material
         score += PAWN_VALUE * (BitBoard.popCount(whitePawns) - BitBoard.popCount(blackPawns));
-
         // Positional evaluation
         score += evaluateWhitePawns(whitePawns, blackPawns);
         score -= evaluateBlackPawns(blackPawns, whitePawns);
-
         // Mobility (simplified - just count available moves)
         score += evaluateMobility(board);
-
         return score;
     }
 
@@ -296,7 +279,6 @@ public class Evaluator {
     public int evaluateMove(BitBoard board, MoveGenerator.Move move) {
         int score = 0;
         boolean isWhite = board.isWhiteToMove();
-
         // Capture bonus
         long toMask = 1L << move.to;
         if (isWhite) {
@@ -308,7 +290,6 @@ public class Evaluator {
                 score += 1000;
             }
         }
-
         // Advancement bonus
         int toRank = move.to / 8;
         if (isWhite) {
@@ -316,7 +297,6 @@ public class Evaluator {
         } else {
             score += (7 - toRank) * 10; // Lower rank = better for black
         }
-
         return score;
     }
 }

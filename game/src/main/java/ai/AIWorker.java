@@ -97,14 +97,14 @@ public class AIWorker implements Runnable {
                 lock.unlock();
             }
 
-            // ===== PHASE 1: Real Search =====
+            //  first search, Real Search
             try {
                 long timeForMove = timeManager.getTimeForMove();
                 System.err.println("AI thinking for " + timeForMove + "ms...");
 
                 MoveGenerator.Move move = search.search(position, MAX_DEPTH, timeForMove);
 
-                // Save real search stats BEFORE ponder could overwrite them
+                // Save real search stats pre ponder could overwrite them
                 savedBestScore = search.getBestScore();
                 savedNodesSearched = search.getNodesSearched();
                 savedDepth = search.getCurrentDepth();
@@ -138,38 +138,26 @@ public class AIWorker implements Runnable {
         }
     }
 
-    /**
-     * Start a ponder search: predict opponent's reply and search the resulting position.
-     * Populates the TT with entries useful for our next real search.
-     * Runs until interrupted by updatePosition() calling search.abort(), or until
-     * the position is terminal / no prediction is available.
-     *
-     * @param positionBeforeOurMove The position we just searched
-     * @param ourMove The move we chose
-     */
+
     private void doPonder(BitBoard positionBeforeOurMove, MoveGenerator.Move ourMove) {
-        // Step 1: Apply our move to get the position the opponent faces
+        // Step 1: Apply our move
         BitBoard afterOurMove = positionBeforeOurMove.copy();
         afterOurMove.applyMove(ourMove.from, ourMove.to);
 
-        // Step 2: Check if the game is already over after our move
+        // Step 2: Check if the game is over
         if (afterOurMove.checkWinStatus() != 0) {
             return;
         }
-
-        // Step 3: Look up the TT for the opponent's expected response
+        // Step 3: find oppnent best move
         long hashAfterOurMove = ZobristHash.computeHash(afterOurMove);
         TranspositionTable.TTEntry ttEntry = search.getTransTable().probe(hashAfterOurMove);
-
         if (ttEntry == null || !ttEntry.hasMove()) {
             ponderSkips++;
             System.err.println("Ponder: no TT entry for opponent position, skipping");
             return;
         }
-
         MoveGenerator.Move predictedOpponentMove = ttEntry.getMove();
-
-        // Step 4: Verify the predicted move is legal
+        // Step 4: check the move if legal
         java.util.List<MoveGenerator.Move> legalMoves = MoveGenerator.generateMoves(afterOurMove);
         boolean isLegal = false;
         for (MoveGenerator.Move legal : legalMoves) {
@@ -178,34 +166,26 @@ public class AIWorker implements Runnable {
                 break;
             }
         }
-
         if (!isLegal) {
             ponderSkips++;
             System.err.println("Ponder: predicted move " + predictedOpponentMove.toAlgebraic() + " is not legal, skipping");
             return;
         }
-
-        // Step 5: Apply predicted opponent move to get the ponder position
+        // Step 5: Apply opponent move
         BitBoard ponderPosition = afterOurMove.copy();
         ponderPosition.applyMove(predictedOpponentMove.from, predictedOpponentMove.to);
-
         if (ponderPosition.checkWinStatus() != 0) {
             return;
         }
-
-        // Step 6: Set pondering state (order matters: ponderMoveStr before pondering for visibility)
+        // Step 6: Set pondering state
         ponderMoveStr = predictedOpponentMove.toAlgebraic();
         pondering = true;
-
         System.err.println("Ponder: searching after predicted opponent move " + ponderMoveStr);
-
-        // Step 7: Run ponder search — aborted by search.abort() when updatePosition() is called.
-        // Long.MAX_VALUE / 2 avoids overflow in time arithmetic inside search().
+        // Step 7: run ponder search until get abort
+        // but set a limit with max value/2
         search.search(ponderPosition, MAX_DEPTH, Long.MAX_VALUE / 2);
-
         System.err.println("Ponder: search ended (depth=" + search.getCurrentDepth()
                 + ", nodes=" + search.getNodesSearched() + ")");
-
         pondering = false;
         ponderMoveStr = null;
     }

@@ -104,13 +104,6 @@ public class TranspositionTable {
 
     /**
      * Store a position in the table.
-     *
-     * @param hash Zobrist hash
-     * @param depth Search depth
-     * @param score Evaluation score
-     * @param flag Score type (EXACT, LOWER_BOUND, UPPER_BOUND)
-     * @param bestMove Best move found (can be null)
-     * @param age Current search generation
      */
     public void store(long hash, int depth, int score, int flag,
                       MoveGenerator.Move bestMove, int age) {

@@ -68,12 +68,10 @@ public class GameLogger {
         moves.add(move);
         evaluations.add(evaluation);
         moveCount++;
-
         if (depth > maxDepthReached) {
             maxDepthReached = depth;
         }
         totalNodesSearched += nodes;
-
         // Track advantage swings
         if (evaluation > biggestAdvantage) {
             biggestAdvantage = evaluation;
@@ -81,7 +79,6 @@ public class GameLogger {
         if (evaluation < biggestDisadvantage) {
             biggestDisadvantage = evaluation;
         }
-
         // Detect comeback: was losing badly, now winning
         if (evaluations.size() >= 2) {
             int prevEval = evaluations.get(evaluations.size() - 2);
@@ -115,37 +112,30 @@ public class GameLogger {
         if (record.outcome.equals("WIN") && record.moveCount < 20) {
             return true;
         }
-
         // Long battle (> 50 moves)
         if (record.moveCount > 50) {
             return true;
         }
-
         // Comeback game
         if (record.hadComeback) {
             return true;
         }
-
         // Large evaluation swings (exciting game)
         if (record.biggestAdvantage > 300 && record.biggestDisadvantage < -300) {
             return true;
         }
-
         // Very deep search achieved
         if (record.maxDepthReached >= 15) {
             return true;
         }
-
         // Hard difficulty loss (learning opportunity)
         if (record.difficulty.equals("HARD") && record.outcome.equals("LOSS")) {
             return true;
         }
-
         // Easy difficulty loss (concerning)
         if (record.difficulty.equals("EASY") && record.outcome.equals("LOSS")) {
             return true;
         }
-
         return false;
     }
 

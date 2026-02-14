@@ -1,9 +1,7 @@
 package board;
 
 /**
- * Bitboard for Two Flags game (pawns only).
  * Uses 2 longs - one for white pawns, one for black pawns.
- *
  * Bit layout (LSB = a1, MSB = h8):
  *   a1=0, b1=1, ..., h1=7
  *   a2=8, b2=9, ..., h2=15
@@ -15,7 +13,7 @@ public class BitBoard {
     private long whitePawns;
     private long blackPawns;
     private boolean whiteToMove;
-    private int epSquare = -1; // En Passant target square (-1 if none)
+    private int epSquare = -1; // En Passant target (-1 if none)
 
     // masks for speed
     public static final long FILE_A = 0x0101010101010101L;
@@ -56,7 +54,7 @@ public class BitBoard {
 
     /**
      * Optimized move application for AI search.
-     * Handles regular moves, double pushes (sets EP), and en passant captures.
+     * regular moves, double pushes, and en passant captures.
      */
     public void applyMove(int from, int to) {
         long fromMask = 1L << from;
@@ -113,7 +111,7 @@ public class BitBoard {
     }
 
     /**
-     * Convert algebraic notation (e.g., "a2") to square index (0-63).
+     * Convert algebraic notation  to square index
      */
     public static int toSquare(String sq) {
         int file = sq.charAt(0) - 'a';
@@ -318,11 +316,6 @@ public class BitBoard {
     /**
      * Check the win status of the game.
      * @return 1 if White wins, -1 if Black wins, 0 if game ongoing
-     *
-     * Win conditions:
-     * - Reach End: White pawn on rank 8, or Black pawn on rank 1
-     * - Wipeout: One side has no pawns left
-     * - No Moves (Stalemate = Loss): Current player has no legal moves
      */
     public int checkWinStatus() {
         // Check reach end conditions
@@ -341,7 +334,7 @@ public class BitBoard {
             return -1; // Black wins - wiped out all white pawns
         }
 
-        // Check stalemate (no legal moves = loss for current player)
+        // Check stalemate
         if (!hasLegalMoves()) {
             if (whiteToMove) {
                 return -1; // White has no moves, Black wins

@@ -6,13 +6,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 /**
- * Minimax search with alpha-beta pruning for Two Flags chess.
- * Features:
- * - Iterative deepening
- * - Transposition table
- * - Move ordering
- * - Time management
- * - Quiescence search
+ * Minimax search with alpha-beta pruning
+ * Iterative deepening
+ * Transposition table
+ * Move ordering
+ * Time management
+ * Quiescence search
  */
 public class MiniMaxSearch {
 
@@ -48,10 +47,6 @@ public class MiniMaxSearch {
 
     /**
      * Search for the best move with iterative deepening.
-     *
-     * @param board Current position
-     * @param maxDepth Maximum depth to search
-     * @param timeLimitMs Time limit in milliseconds
      * @return Best move found
      */
     public MoveGenerator.Move search(BitBoard board, int maxDepth, long timeLimitMs) {
@@ -72,18 +67,14 @@ public class MiniMaxSearch {
         // Iterative deepening
         for (int depth = 1; depth <= maxDepth; depth++) {
             currentDepth = depth;
-
             int score = alphaBeta(board, hash, depth, -Evaluator.INFINITY, Evaluator.INFINITY, maximizing);
-
             // Check if search was aborted
             if (abortSearch) {
                 break;
             }
-
             // Store completed search results
             lastCompletedBestMove = bestMoveFound;
             lastCompletedScore = score;
-
             // Print search info
             long elapsed = System.currentTimeMillis() - startTime;
             System.err.printf("depth %d: score=%d move=%s nodes=%d time=%dms%n",
@@ -265,14 +256,11 @@ public class MiniMaxSearch {
         if (winStatus != 0) {
             return winStatus > 0 ? Evaluator.MATE_SCORE : -Evaluator.MATE_SCORE;
         }
-
         // Stand-pat score
         int standPat = evaluator.evaluate(board);
-
         if (qDepth >= MAX_QUIESCENCE_DEPTH) {
             return standPat;
         }
-
         if (maximizing) {
             if (standPat >= beta) {
                 return beta;
@@ -288,20 +276,15 @@ public class MiniMaxSearch {
                 beta = standPat;
             }
         }
-
         // Generate only captures
         List<MoveGenerator.Move> captures = MoveGenerator.generateCaptures(board);
-
         if (captures.isEmpty()) {
             return standPat;
         }
-
         for (MoveGenerator.Move move : captures) {
             BitBoard child = board.copy();
             child.applyMove(move.from, move.to);
-
             int score = quiescence(child, alpha, beta, !maximizing, qDepth + 1);
-
             if (maximizing) {
                 if (score > alpha) {
                     alpha = score;
@@ -318,7 +301,6 @@ public class MiniMaxSearch {
                 }
             }
         }
-
         return maximizing ? alpha : beta;
     }
 
@@ -342,17 +324,14 @@ public class MiniMaxSearch {
 
             scoredMoves.add(new ScoredMove(move, score));
         }
-
         // Sort by score descending
         scoredMoves.sort((a, b) -> b.score - a.score);
-
         // Replace moves list with sorted moves
         moves.clear();
         for (ScoredMove sm : scoredMoves) {
             moves.add(sm.move);
         }
     }
-
     private static class ScoredMove {
         final MoveGenerator.Move move;
         final int score;
@@ -363,7 +342,6 @@ public class MiniMaxSearch {
         }
     }
 
-    // ============ Accessors ============
 
     public long getNodesSearched() {
         return nodesSearched;
@@ -389,10 +367,6 @@ public class MiniMaxSearch {
         transTable.clear();
     }
 
-    /**
-     * Abort the currently running search from an external thread.
-     * The search will stop at the next node check (within ~4096 nodes).
-     */
     public void abort() {
         this.abortSearch = true;
     }
