@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Two Flags Chess — Game Replay</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>♟</text></svg>"
+    />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">♟</span>
+        <div>
+          <h1>Two Flags Chess</h1>
+          <p>Game Replay Viewer</p>
+        </div>
+      </div>
+      <a
+        class="repo-link"
+        href="https://github.com/eyalsht/chess"
+        target="_blank"
+        rel="noopener"
+        >View engine on GitHub ↗</a
+      >
+    </header>
+
+    <main class="layout">
+      <!-- Board + eval bar -->
+      <section class="board-panel">
+        <div class="board-wrap">
+          <div class="eval-bar" title="Engine evaluation (white's perspective)">
+            <div id="eval-fill" class="eval-fill"></div>
+          </div>
+          <div class="board-stack">
+            <div id="banner" class="banner"></div>
+            <div id="board" class="board"></div>
+          </div>
+          <div class="eval-meta">
+            <span id="eval-label" class="eval-label">—</span>
+            <span class="eval-caption">eval</span>
+          </div>
+        </div>
+
+        <div class="trays">
+          <div class="tray-row">
+            <span class="tray-name">White captured</span>
+            <div id="tray-white" class="tray"></div>
+          </div>
+          <div class="tray-row">
+            <span class="tray-name">Black captured</span>
+            <div id="tray-black" class="tray"></div>
+          </div>
+        </div>
+
+        <div id="ply-label" class="ply-label">Start position</div>
+
+        <input id="scrubber" class="scrubber" type="range" min="0" max="0" value="0" />
+
+        <div class="controls">
+          <button id="btn-first" title="First (Home)">⏮</button>
+          <button id="btn-prev" title="Previous (←)">◀</button>
+          <button id="btn-play" class="play" title="Play / Pause (Space)">▶</button>
+          <button id="btn-next" title="Next (→)">▶</button>
+          <button id="btn-last" title="Last (End)">⏭</button>
+          <label class="speed-label">
+            Speed
+            <input id="speed" type="range" min="120" max="1500" step="60" value="650" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Move list + input -->
+      <aside class="side-panel">
+        <div class="card">
+          <h2>Moves</h2>
+          <div id="move-list" class="move-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Load a game</h2>
+          <p class="hint">
+            Paste a <code>Move sequence</code> line from the engine's tournament
+            log (the <code>(eval)</code> annotations drive the eval bar).
+          </p>
+          <label class="select-label">
+            Sample
+            <select id="sample-select">
+              <option value="promotion">Promotion race — White wins</option>
+              <option value="enpassant">En passant — Black wins</option>
+            </select>
+          </label>
+          <textarea
+            id="game-input"
+            class="game-input"
+            rows="4"
+            spellcheck="false"
+            placeholder="e2e4(20) d7d5(10) e4d5(120) ..."
+          ></textarea>
+          <button id="btn-load" class="load-btn">Load replay</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      Two Flags Chess AI Engine · replay rendered entirely client-side
+    </footer>
+
+    <script src="replay.js"></script>
+  </body>
+</html>
