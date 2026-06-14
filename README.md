@@ -1,13 +1,25 @@
-# Two Flags Chess AI Engine
-
 <div align="center">
 
-![Java](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Maven](https://img.shields.io/badge/Maven-3.x-C71A36?style=flat-square&logo=apache-maven&logoColor=white)
-![Algorithm](https://img.shields.io/badge/Search-Minimax%20%2B%20Alpha--Beta-2C3E50?style=flat-square)
-![Concurrency](https://img.shields.io/badge/Threading-Concurrent%20Pondering-2C3E50?style=flat-square)
+# ♟ Two Flags Chess AI Engine
 
-A high-performance game AI engine for the Two Flags chess variant, implemented in Java. The engine combines bitboard-based board representation, iterative deepening minimax search with alpha-beta pruning, and concurrent opponent-time pondering to play at a competitive level under strict tournament time controls.
+**A tournament-grade game AI for the Two Flags chess variant — bitboards, alpha-beta search, and concurrent pondering, in pure Java.**
+
+![Java](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Maven](https://img.shields.io/badge/Maven-3.x-C71A36?style=for-the-badge&logo=apache-maven&logoColor=white)
+![Search](https://img.shields.io/badge/Search-Minimax%20%2B%20Alpha--Beta-2C3E50?style=for-the-badge)
+![Pondering](https://img.shields.io/badge/Threading-Concurrent%20Pondering-2C3E50?style=for-the-badge)
+
+<br/>
+
+### 🎬 Interactive Game Replay Viewer
+
+A zero-dependency, browser-based replay that animates any logged game — pawns advance, captures vanish from the board, and a live eval bar tracks the engine's assessment.
+
+<a href="https://eyalsht.github.io/chess/replay/">
+  <img src="assets/replay-preview.svg" alt="Two Flags Chess game replay viewer" width="760"/>
+</a>
+
+[**▶ Launch the live demo**](https://eyalsht.github.io/chess/replay/) &nbsp;·&nbsp; [Replay docs](#-game-replay-viewer)
 
 </div>
 
@@ -15,12 +27,60 @@ A high-performance game AI engine for the Two Flags chess variant, implemented i
 
 ## Table of Contents
 
+- [Game Replay Viewer](#-game-replay-viewer)
 - [Project Overview](#project-overview)
 - [AI Engine](#ai-engine)
 - [Object-Oriented Architecture](#object-oriented-architecture)
 - [Performance](#performance)
 - [Usage](#usage)
 - [Build](#build)
+
+---
+
+## 🎬 Game Replay Viewer
+
+The engine logs every tournament game as a compact move string. The replay viewer
+turns that string back into a playable, animated game in the browser — no build
+step, no dependencies, just open `replay/index.html`.
+
+```
+┌─ Paste a logged game ──────────────────────────────────────────────┐
+│  e2e4(20) d7d5(10) e4d5(120) e7e6(95) d5e6(210) f7e6(60) ...        │
+└────────────────────────────────────────────────────────────────────┘
+                                  │
+                                  ▼  parsed client-side
+   ┌──────────────┐   ┌────────────────────┐   ┌────────────────────┐
+   │  Eval bar     │   │   Animated board    │   │   Move list         │
+   │  +2.6         │   │   pawns push / get   │   │   1. e2e4  d7d5     │
+   │  ▓▓▓▓▓░░       │   │   captured & vanish  │   │   2. e4d5  e7e6 ◀   │
+   └──────────────┘   └────────────────────┘   └────────────────────┘
+```
+
+**Features**
+
+- **Reads the logs directly** — paste a `Move sequence` line straight from a
+  tournament log. The `(eval)` annotations drive a live evaluation bar.
+- **Faithful board logic** — move, capture, double-push, and **en passant**
+  handling mirror `BitBoard.java`, so a captured pawn disappears from exactly
+  the square it did in the real game.
+- **Full playback controls** — first / previous / play-pause / next / last, a
+  speed slider, a draggable scrubber, and keyboard shortcuts (`←` `→` `Space`).
+- **Clickable move list** — jump to any ply; the current move stays highlighted.
+- **Outcome detection** — recognizes a win by reaching the opponent's back rank
+  or by capturing every enemy pawn, and shows a result banner.
+- **Captured-pawn trays** and a modern, responsive dark theme.
+
+**Run it locally**
+
+```bash
+# Any static file server works — no build required.
+cd replay && python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+Or simply double-click `replay/index.html`. Two verified sample games (a
+promotion race and an en-passant finish) are bundled in the dropdown, or paste
+your own from a log file.
 
 ---
 
